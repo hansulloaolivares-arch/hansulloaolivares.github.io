@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Mining Command & Intelligence Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg:#0B0E14; --surface:#111520; --border:#1C2333;
+      --orange:#E35205; --orange2:#FF6B1A; --yellow:#F5C518;
+      --text:#E2E8F0; --muted:#4A5568;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden;}
+
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes scan{0%{top:-2px;opacity:.8}100%{top:100%;opacity:0}}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 1px var(--orange)}50%{box-shadow:0 0 10px 2px var(--orange)}}
+
+    /* NAV */
+    nav{position:sticky;top:0;z-index:100;background:rgba(11,14,20,.94);backdrop-filter:blur(12px);
+      border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;
+      justify-content:space-between;height:56px;}
+    .nav-logo{display:flex;align-items:center;gap:9px;font-size:.9rem;font-weight:700;letter-spacing:.06em;}
+    .logo-hex{width:28px;height:28px;background:var(--orange);
+      clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);}
+    .nav-links{display:flex;gap:24px;}
+    .nav-links a{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+      text-decoration:none;transition:color .2s;}
+    .nav-links a:hover{color:var(--orange);}
+    .nav-right{display:flex;align-items:center;gap:12px;}
+    .sys-badge{display:flex;align-items:center;gap:6px;font-size:.68rem;letter-spacing:.1em;
+      text-transform:uppercase;color:#22c55e;background:rgba(34,197,94,.08);
+      border:1px solid rgba(34,197,94,.2);padding:4px 10px;border-radius:999px;}
+    .sys-badge .dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:blink 1.5s infinite;}
+    .lang-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);
+      font-size:.72rem;font-weight:700;letter-spacing:.1em;padding:5px 12px;border-radius:6px;
+      cursor:pointer;transition:border-color .2s;}
+    .lang-btn:hover{border-color:var(--orange);color:var(--orange);}
+
+    /* HERO */
+    .hero{position:relative;overflow:hidden;padding:64px 32px;display:flex;
+      align-items:center;justify-content:space-between;gap:32px;min-height:78vh;}
+    .hero-grid{position:absolute;inset:0;
+      background-image:linear-gradient(rgba(227,82,5,.04) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(227,82,5,.04) 1px,transparent 1px);
+      background-size:48px 48px;pointer-events:none;}
+    .hero-glow{position:absolute;width:500px;height:500px;
+      background:radial-gradient(circle,rgba(227,82,5,.1) 0%,transparent 70%);
+      top:-80px;right:0;pointer-events:none;}
+    .hero-content{position:relative;max-width:620px;animation:fadeUp .7s ease both;}
+    .hero-badge{display:inline-flex;align-items:center;gap:7px;font-size:.68rem;
+      letter-spacing:.15em;text-transform:uppercase;color:var(--orange);
+      border:1px solid rgba(227,82,5,.3);padding:4px 12px;border-radius:4px;
+      background:rgba(227,82,5,.05);margin-bottom:20px;}
+    .hero h1{font-size:clamp(2rem,4.5vw,3.4rem);font-weight:900;line-height:1.1;
+      letter-spacing:-.02em;margin-bottom:16px;}
+    .hero h1 span{color:var(--orange);}
+    .hero p{font-size:.95rem;color:#94a3b8;line-height:1.7;max-width:520px;margin-bottom:28px;}
+    .hero-cta{display:flex;gap:12px;flex-wrap:wrap;}
+    .btn-primary{background:var(--orange);color:#fff;font-weight:700;padding:10px 22px;
+      border-radius:6px;border:none;cursor:pointer;font-size:.82rem;letter-spacing:.05em;
+      text-transform:uppercase;transition:background .2s;display:flex;align-items:center;gap:7px;}
+    .btn-primary:hover{background:var(--orange2);}
+    .btn-ghost{background:transparent;color:var(--text);font-weight:600;padding:10px 22px;
+      border-radius:6px;border:1px solid var(--border);cursor:pointer;font-size:.82rem;
+      letter-spacing:.05em;text-transform:uppercase;transition:all .2s;
+      display:flex;align-items:center;gap:7px;}
+    .btn-ghost:hover{border-color:var(--orange);color:var(--orange);}
+    .hero-stats{position:relative;display:flex;flex-direction:column;gap:12px;flex-shrink:0;}
+    .stat-card{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--orange);
+      padding:14px 18px;border-radius:8px;min-width:160px;animation:float 4s ease-in-out infinite;}
+    .stat-card:nth-child(2){animation-delay:.8s;}
+    .stat-card:nth-child(3){animation-delay:1.6s;}
+    .stat-label{font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);}
+    .stat-value{font-size:1.6rem;font-weight:800;color:var(--yellow);}
+    .stat-unit{font-size:.72rem;color:var(--orange);margin-left:2px;}
+
+    /* SECTIONS */
+    section{padding:56px 32px;}
+    .section-label{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--orange);margin-bottom:6px;}
+    .section-title{font-size:clamp(1.4rem,2.5vw,2rem);font-weight:800;margin-bottom:8px;}
+    .section-sub{font-size:.88rem;color:#64748b;max-width:560px;margin-bottom:36px;}
+
+    /* TOOLS GRID */
+    .tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;}
+    .tool-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+      padding:22px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;cursor:pointer;}
+    .tool-card:hover{transform:translateY(-3px);border-color:var(--orange);}
+    .tool-card:hover .scan-fx{animation:scan 1.2s linear;}
+    .scan-fx{position:absolute;left:0;right:0;height:2px;
+      background:linear-gradient(90deg,transparent,var(--orange),transparent);
+      top:-2px;pointer-events:none;opacity:.8;}
+    .tool-icon{width:38px;height:38px;background:rgba(227,82,5,.1);border:1px solid rgba(227,82,5,.2);
+      border-radius:8px;display:flex;align-items:center;justify-content:center;
+      color:var(--orange);margin-bottom:14px;}
+    .tool-tag{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);margin-bottom:6px;}
+    .tool-title{font-size:1rem;font-weight:700;margin-bottom:6px;}
+    .tool-desc{font-size:.78rem;color:#64748b;line-height:1.6;margin-bottom:14px;}
+    .chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.64rem;font-weight:600;
+      background:rgba(245,197,24,.08);color:var(--yellow);border:1px solid rgba(245,197,24,.15);margin:2px;}
+
+    /* FLEET */
+    .fleet-mini{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+    .fleet-row{background:#080B10;border:1px solid var(--border);border-radius:6px;
+      padding:10px;display:flex;align-items:center;gap:8px;}
+    .truck-ico{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;
+      justify-content:center;flex-shrink:0;font-size:.6rem;}
+    .t-green{background:rgba(34,197,94,.1);color:#22c55e;}
+    .t-yellow{background:rgba(245,197,24,.1);color:var(--yellow);}
+    .t-orange{background:rgba(227,82,5,.1);color:var(--orange);}
+    .t-gray{background:rgba(74,85,104,.15);color:var(--muted);}
+    .truck-id{font-size:.7rem;font-weight:700;}
+    .truck-info{font-size:.62rem;color:var(--muted);}
+    .sdot{width:5px;height:5px;border-radius:50%;margin-left:auto;flex-shrink:0;}
+    .dg{background:#22c55e;animation:blink 2s infinite;}
+    .dy{background:var(--yellow);animation:blink 2.5s infinite;}
+    .do{background:var(--orange);animation:blink 1.8s infinite;}
+    .dm{background:var(--muted);}
+
+    /* PROGRESS BARS */
+    .prog-item{margin-bottom:10px;}
+    .prog-header{display:flex;justify-content:space-between;font-size:.72rem;color:#94a3b8;margin-bottom:4px;}
+    .prog-track{height:5px;background:var(--border);border-radius:999px;overflow:hidden;}
+    .prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--orange),var(--yellow));}
+
+    /* AI SECTION */
+    .ai-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;}
+    .ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;}
+    .ai-badge{font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;
+      background:rgba(227,82,5,.1);color:var(--orange);border:1px solid rgba(227,82,5,.25);
+      padding:3px 9px;border-radius:4px;display:inline-block;margin-bottom:16px;}
+    .inf-bar{margin-bottom:12px;}
+    .inf-label{display:flex;justify-content:space-between;font-size:.72rem;color:#94a3b8;margin-bottom:4px;}
+    .inf-label span:last-child{color:var(--yellow);font-weight:700;}
+    .inf-track{height:5px;background:var(--border);border-radius:999px;overflow:hidden;}
+    .inf-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--orange),var(--yellow));
+      transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+    .kpi-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px;}
+    .kpi-mini{background:#080B10;border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center;}
+    .kpi-mini-val{font-size:1.3rem;font-weight:800;}
+    .kpi-mini-lbl{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+    .log-box{background:#080B10;border:1px solid var(--border);border-radius:8px;padding:14px;
+      font-family:'Courier New',monospace;font-size:.7rem;line-height:1.9;height:170px;overflow-y:auto;}
+    .lt{color:var(--muted)} .lok{color:#22c55e} .lwarn{color:var(--yellow)}
+    .ldata{color:var(--orange)} .linfo{color:#60a5fa}
+    .log-cursor{display:inline-block;width:7px;height:12px;background:var(--orange);
+      animation:blink .8s infinite;vertical-align:middle;}
+    .route-box{background:#080B10;border:1px solid var(--border);border-radius:8px;
+      overflow:hidden;height:200px;margin-top:12px;}
+    .route-box canvas{width:100%;height:100%;display:block;}
+
+    /* CHARTS */
+    .charts-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+    .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+      padding:20px;position:relative;overflow:hidden;}
+    .chart-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+      background:linear-gradient(90deg,var(--orange),var(--yellow),transparent);}
+    .chart-title{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;
+      color:var(--muted);margin-bottom:14px;}
+    .chart-wrap{position:relative;height:180px;}
+
+    /* CONTACT */
+    .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;}
+    .contact-info h3{font-size:1.1rem;font-weight:700;margin-bottom:10px;}
+    .contact-info p{font-size:.84rem;color:#64748b;line-height:1.7;margin-bottom:20px;}
+    .contact-item{display:flex;align-items:center;gap:10px;padding:10px 0;
+      border-bottom:1px solid var(--border);font-size:.8rem;color:#94a3b8;}
+    .linkedin-btn{display:flex;align-items:center;gap:10px;margin-top:24px;
+      background:#0A66C2;color:#fff;font-weight:700;font-size:.84rem;
+      padding:12px 20px;border-radius:8px;text-decoration:none;
+      transition:background .2s;width:fit-content;}
+    .linkedin-btn:hover{background:#0858a8;}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    .form-full{grid-column:1/-1;}
+    .form-group{display:flex;flex-direction:column;gap:5px;}
+    .form-label{font-size:.67rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+    .form-input,.form-select,.form-textarea{background:#080B10;border:1px solid var(--border);
+      color:var(--text);padding:9px 12px;border-radius:6px;font-size:.82rem;
+      font-family:inherit;outline:none;transition:border-color .2s;}
+    .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--orange);}
+    .form-textarea{min-height:80px;resize:vertical;}
+    .form-select option{background:#111520;}
+    .submit-btn{width:100%;padding:12px;background:var(--orange);color:#fff;font-weight:700;
+      font-size:.84rem;letter-spacing:.08em;text-transform:uppercase;border:none;
+      border-radius:6px;cursor:pointer;transition:background .2s;
+      display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;}
+    .submit-btn:hover{background:var(--orange2);}
+
+    /* FOOTER */
+    footer{border-top:1px solid var(--border);padding:20px 32px;
+      display:flex;align-items:center;justify-content:space-between;
+      font-size:.72rem;color:var(--muted);}
+    footer strong{color:var(--orange);}
+
+    ::-webkit-scrollbar{width:5px;}
+    ::-webkit-scrollbar-track{background:var(--bg);}
+    ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+    @media(max-width:768px){
+      nav{padding:0 16px;} .nav-links{display:none;}
+      section{padding:40px 16px;} .hero{padding:48px 16px;min-height:auto;flex-direction:column;}
+      .hero-stats{flex-direction:row;flex-wrap:wrap;}
+      .ai-grid,.charts-row,.contact-grid,.fleet-mini,.form-grid{grid-template-columns:1fr;}
+      .kpi-row{grid-template-columns:1fr 1fr 1fr;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-hex"></div>
+    <span data-t="nav-brand">MCI PORTAL</span>
+  </div>
+  <div class="nav-links">
+    <a href="#tools"     data-t="nav-tools">Tools</a>
+    <a href="#ai"        data-t="nav-ai">AI Modeler</a>
+    <a href="#analytics" data-t="nav-analytics">Analytics</a>
+    <a href="#contact"   data-t="nav-contact">Contact</a>
+  </div>
+  <div class="nav-right">
+    <button class="lang-btn" onclick="toggleLang()" id="langBtn">🌐 ES</button>
+    <div class="sys-badge">
+      <span class="dot"></span>
+      <span data-t="sys-status">Systems Operational</span>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <i data-lucide="zap" style="width:11px;height:11px"></i>
+      Mining 4.0 · BHP · Komatsu · Caterpillar
+    </div>
+    <h1 data-t="hero-title">Autonomous<br/><span>Mining Command</span><br/>& Intelligence</h1>
+    <p data-t="hero-sub">Real-time operational intelligence platform integrating autonomous fleets, AI-driven production modeling and strategic planning for next-generation mining operations.</p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">
+        <i data-lucide="radio" style="width:15px;height:15px"></i>
+        <span data-t="hero-cta1">Request Consultation</span>
+      </button>
+      <button class="btn-ghost" onclick="document.getElementById('tools').scrollIntoView({behavior:'smooth'})">
+        <i data-lucide="layers" style="width:15px;height:15px"></i>
+        <span data-t="hero-cta2">Explore Tools</span>
+      </button>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-card">
+      <div class="stat-label" data-t="stat1-lbl">Fleet Efficiency</div>
+      <div class="stat-value">94.7<span class="stat-unit">%</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" data-t="stat2-lbl">Tons / Hour</div>
+      <div class="stat-value">2,840</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" data-t="stat3-lbl">Active Trucks</div>
+      <div class="stat-value">48<span class="stat-unit"> / 52</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLS -->
+<section id="tools">
+  <div class="section-label" data-t="tools-label">Operational Toolkit</div>
+  <div class="section-title" data-t="tools-title">Command Battery</div>
+  <div class="section-sub" data-t="tools-sub">Four integrated modules for full-spectrum mine operations control.</div>
+
+  <div class="tools-grid">
+
+    <!-- 1. Simulation Engine -->
+    <div class="tool-card">
+      <div class="scan-fx"></div>
+      <div class="tool-icon"><i data-lucide="truck" style="width:20px;height:20px"></i></div>
+      <div class="tool-tag">Module 01</div>
+      <div class="tool-title" data-t="t1-title">Simulation Engine</div>
+      <div class="tool-desc" data-t="t1-desc">Real-time fleet dashboard for Komatsu 930E and CAT 797F autonomous haul trucks. Track position, payload and cycle times.</div>
+      <div class="fleet-mini">
+        <div class="fleet-row">
+          <div class="truck-ico t-green"><i data-lucide="truck" style="width:13px;height:13px"></i></div>
+          <div><div class="truck-id">KOM-930E #04</div><div class="truck-info" data-t="tr1">Hauling · 285t</div></div>
+          <span class="sdot dg"></span>
+        </div>
+        <div class="fleet-row">
+          <div class="truck-ico t-yellow"><i data-lucide="navigation" style="width:13px;height:13px"></i></div>
+          <div><div class="truck-id">CAT-797F #11</div><div class="truck-info" data-t="tr2">In transit · 4.2km</div></div>
+          <span class="sdot dy"></span>
+        </div>
+        <div class="fleet-row">
+          <div class="truck-ico t-orange"><i data-lucide="package" style="width:13px;height:13px"></i></div>
+          <div><div class="truck-id">KOM-930E #07</div><div class="truck-info" data-t="tr3">Loading · Shovel A</div></div>
+          <span class="sdot do"></span>
+        </div>
+        <div class="fleet-row">
+          <div class="truck-ico t-gray"><i data-lucide="pause-circle" style="width:13px;height:13px"></i></div>
+          <div><div class="truck-id">CAT-797F #03</div><div class="truck-info" data-t="tr4">Maintenance</div></div>
+          <span class="sdot dm"></span>
+        </div>
+      </div>
+      <div><span class="chip">52 Units</span><span class="chip">Komatsu AHS</span><span class="chip">CAT MineStar</span></div>
+    </div>
+
+    <!-- 2. Strategic Planning -->
+    <div class="tool-card">
+      <div class="scan-fx"></div>
+      <div class="tool-icon"><i data-lucide="calendar-range" style="width:20px;height:20px"></i></div>
+      <div class="tool-tag">Module 02</div>
+      <div class="tool-title" data-t="t2-title">Strategic Planning</div>
+      <div class="tool-desc" data-t="t2-desc">Mine phase scheduling with Gantt-based visualization. Drill & blast sequencing, pushback planning and reserve depletion forecasting.</div>
+      <div class="prog-item">
+        <div class="prog-header"><span data-t="ph1">Phase 4 — Pre-strip</span><span style="color:#22c55e">78%</span></div>
+        <div class="prog-track"><div class="prog-fill" style="width:78%;background:linear-gradient(90deg,#22c55e,#16a34a)"></div></div>
+      </div>
+      <div class="prog-item">
+        <div class="prog-header"><span data-t="ph2">Bench 3420 — Blast</span><span style="color:var(--yellow)">45%</span></div>
+        <div class="prog-track"><div class="prog-fill" style="width:45%"></div></div>
+      </div>
+      <div class="prog-item">
+        <div class="prog-header"><span data-t="ph3">Pushback 5 — Design</span><span style="color:#60a5fa">12%</span></div>
+        <div class="prog-track"><div class="prog-fill" style="width:12%;background:linear-gradient(90deg,#3b82f6,#60a5fa)"></div></div>
+      </div>
+      <div style="margin-top:10px"><span class="chip">Whittle</span><span class="chip">GEMS</span></div>
+    </div>
+
+    <!-- 3. Cost Analytics -->
+    <div class="tool-card">
+      <div class="scan-fx"></div>
+      <div class="tool-icon"><i data-lucide="bar-chart-2" style="width:20px;height:20px"></i></div>
+      <div class="tool-tag">Module 03</div>
+      <div class="tool-title" data-t="t3-title">Cost Analytics</div>
+      <div class="tool-desc" data-t="t3-desc">Fuel & energy optimization with real-time unit cost tracking. OPEX benchmarking against BHP fleet performance KPIs.</div>
+      <div style="position:relative;height:120px;">
+        <canvas id="costChart"></canvas>
+      </div>
+      <div style="margin-top:8px"><span class="chip" data-t="chip-cost">$/tonne moved</span><span class="chip">OPEX live</span></div>
+    </div>
+
+    <!-- 4. AI Modeler preview -->
+    <div class="tool-card" onclick="document.getElementById('ai').scrollIntoView({behavior:'smooth'})">
+      <div class="scan-fx"></div>
+      <div class="tool-icon" style="animation:pulse 2s infinite">
+        <i data-lucide="brain-circuit" style="width:20px;height:20px"></i>
+      </div>
+      <div class="tool-tag">Module 04 · ACTIVE</div>
+      <div class="tool-title" data-t="t4-title">AI Production Modeler</div>
+      <div class="tool-desc" data-t="t4-desc">Neural fragmentation prediction and ore grade modeling. Autonomous truck route optimization with live re-routing inference.</div>
+      <div style="background:#080B10;border:1px solid var(--border);border-radius:6px;padding:10px;
+                  font-size:.68rem;font-family:monospace;color:#22c55e;line-height:1.8;">
+        <span style="color:var(--muted)">[AI ENGINE] </span><span data-t="ai-log1">Inference active · 847ms</span><br/>
+        <span style="color:var(--muted)">[ROUTES]    </span><span data-t="ai-log2">Optimizing 48 truck paths</span><br/>
+        <span style="color:var(--orange)">[ALERT]     </span><span data-t="ai-log3">Shovel B spillage detected</span>
+      </div>
+      <div style="margin-top:10px"><span class="chip">PyTorch 2.0</span><span class="chip">XGBoost</span><span class="chip">LSTM</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- AI MODELER -->
+<section id="ai" style="padding-top:0">
+  <div class="section-label" data-t="ai-label">Artificial Intelligence</div>
+  <div class="section-title" data-t="ai-title">AI Production Modeler</div>
+  <div class="section-sub" data-t="ai-sub">Real-time autonomous truck route optimization and ore fragmentation prediction.</div>
+
+  <div class="ai-card">
+    <div class="ai-grid">
+      <div>
+        <div class="ai-badge">INFERENCE ENGINE v3.4 · <span style="color:#22c55e" data-t="ai-live">LIVE</span></div>
+        <div class="inf-bar">
+          <div class="inf-label"><span data-t="ai-m1">Fragmentation Index P80</span><span id="v-frag">82.4 mm</span></div>
+          <div class="inf-track"><div class="inf-fill" id="b-frag" style="width:82%"></div></div>
+        </div>
+        <div class="inf-bar">
+          <div class="inf-label"><span data-t="ai-m2">Cu Grade Prediction</span><span id="v-grade">0.84 %</span></div>
+          <div class="inf-track"><div class="inf-fill" id="b-grade" style="width:68%;background:linear-gradient(90deg,#3b82f6,#60a5fa)"></div></div>
+        </div>
+        <div class="inf-bar">
+          <div class="inf-label"><span data-t="ai-m3">Truck Queue Efficiency</span><span id="v-queue">91.2 %</span></div>
+          <div class="inf-track"><div class="inf-fill" id="b-queue" style="width:91%;background:linear-gradient(90deg,#22c55e,#16a34a)"></div></div>
+        </div>
+        <div class="inf-bar">
+          <div class="inf-label"><span data-t="ai-m4">Shovel Match Factor</span><span id="v-match">0.97</span></div>
+          <div class="inf-track"><div class="inf-fill" id="b-match" style="width:97%;background:linear-gradient(90deg,#8b5cf6,#a78bfa)"></div></div>
+        </div>
+        <div class="inf-bar">
+          <div class="inf-label"><span data-t="ai-m5">Fuel Optimization</span><span id="v-fuel">−12.3 %</span></div>
+          <div class="inf-track"><div class="inf-fill" id="b-fuel" style="width:76%"></div></div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-mini">
+            <div class="kpi-mini-val" id="v-tph" style="color:var(--yellow)">2,840</div>
+            <div class="kpi-mini-lbl" data-t="kpi-tph">t/h moved</div>
+          </div>
+          <div class="kpi-mini">
+            <div class="kpi-mini-val" id="v-avail" style="color:#22c55e">94.7%</div>
+            <div class="kpi-mini-lbl" data-t="kpi-avail">availability</div>
+          </div>
+          <div class="kpi-mini">
+            <div class="kpi-mini-val" id="v-cost" style="color:var(--orange)">$1.84</div>
+            <div class="kpi-mini-lbl" data-t="kpi-cost">$/tonne</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)" data-t="log-title">Route Optimization Log</div>
+          <div style="font-size:.65rem;color:var(--orange)" id="log-cycle">Cycle #1,847</div>
+        </div>
+        <div class="log-box" id="logOutput"></div>
+        <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:12px 0 8px" data-t="map-title">Active Route Map</div>
+        <div class="route-box">
+          <canvas id="routeCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ANALYTICS -->
+<section id="analytics" style="padding-top:0">
+  <div class="section-label" data-t="an-label">Cost Intelligence</div>
+  <div class="section-title" data-t="an-title">Fuel & Energy Analytics</div>
+  <div class="section-sub" data-t="an-sub">Real-time OPEX tracking against BHP fleet benchmarks.</div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title" data-t="ch1-title">⚡ Energy Consumption — kWh/t</div>
+      <div class="chart-wrap"><canvas id="energyChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title" data-t="ch2-title">⛽ Fuel Cost Index — L/100t·km</div>
+      <div class="chart-wrap"><canvas id="fuelChart"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-label" data-t="con-label">Pro-Active Engagement</div>
+  <div class="section-title" data-t="con-title">Request Technical Consultation</div>
+  <div class="section-sub" data-t="con-sub">Provide operational metrics to receive a tailored optimization assessment.</div>
+
+  <div class="contact-grid">
+    <div class="contact-info">
+      <h3 data-t="con-h3">What We Analyze</h3>
+      <p data-t="con-p">Our Mining 4.0 specialists review your fleet performance and deliver a customized roadmap for autonomous operations integration.</p>
+      <div class="contact-item"><i data-lucide="truck" style="width:15px;height:15px;color:var(--orange)"></i><span data-t="ci1">Fleet size & truck model assessment</span></div>
+      <div class="contact-item"><i data-lucide="activity" style="width:15px;height:15px;color:var(--orange)"></i><span data-t="ci2">OPEX vs benchmark comparison</span></div>
+      <div class="contact-item"><i data-lucide="zap" style="width:15px;height:15px;color:var(--orange)"></i><span data-t="ci3">Energy & fuel optimization potential</span></div>
+      <div class="contact-item"><i data-lucide="brain-circuit" style="width:15px;height:15px;color:var(--orange)"></i><span data-t="ci4">AI readiness & autonomy roadmap</span></div>
+      <div class="contact-item"><i data-lucide="shield-check" style="width:15px;height:15px;color:var(--orange)"></i><span data-t="ci5">Safety & compliance integration</span></div>
+
+      <div style="margin-top:24px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;font-size:.84rem;color:#94a3b8;">
+          <i data-lucide="mail" style="width:16px;height:16px;color:var(--orange)"></i>
+          <a href="mailto:hans.ulloa.olivares@gmail.com" style="color:#60a5fa;text-decoration:none;">hans.ulloa.olivares@gmail.com</a>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:.84rem;color:#94a3b8;">
+          <i data-lucide="phone" style="width:16px;height:16px;color:var(--orange)"></i>
+          <span>+56 9 7830 7210</span>
+        </div>
+      </div>
+    </div>
+
+    <form id="contactForm" onsubmit="handleSubmit(event)">
+      <div class="form-grid">
+        <div class="form-group form-full">
+          <label class="form-label" data-t="f-name">Contact Name</label>
+          <input id="f-nombre" class="form-input" type="text" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-t="f-email">Email</label>
+          <input id="f-correo" class="form-input" type="email" placeholder="ops@mining.com" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-t="f-phone">Phone</label>
+          <input id="f-fono" class="form-input" type="tel" placeholder="+56 9 XXXX XXXX"/>
+        </div>
+        <div class="form-full" id="form-status" style="display:none;padding:10px 14px;border-radius:6px;font-size:.82rem;"></div>
+        <div class="form-full">
+          <button type="submit" class="submit-btn" id="submitBtn">
+            <i data-lucide="send" style="width:15px;height:15px"></i>
+            <span data-t="submit-btn">Submit for Technical Review</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div><strong>Mining Command & Intelligence Portal</strong> · Mining 4.0 · BHP · Komatsu · Caterpillar</div>
+  <div data-t="footer-right">Built for operational excellence</div>
+</footer>
+
+<script>
+// ── TRANSLATIONS ────────────────────────────────────────────
+const T = {
+  en: {
+    'nav-brand':'MCI PORTAL','nav-tools':'Tools','nav-ai':'AI Modeler',
+    'nav-analytics':'Analytics','nav-contact':'Contact',
+    'sys-status':'Systems Operational',
+    'hero-title':'Autonomous<br/><span style="color:var(--orange)">Mining Command</span><br/>& Intelligence',
+    'hero-sub':'Real-time operational intelligence platform integrating autonomous fleets, AI-driven production modeling and strategic planning for next-generation mining operations.',
+    'hero-cta1':'Request Consultation','hero-cta2':'Explore Tools',
+    'stat1-lbl':'Fleet Efficiency','stat2-lbl':'Tons / Hour','stat3-lbl':'Active Trucks',
+    'tools-label':'Operational Toolkit','tools-title':'Command Battery',
+    'tools-sub':'Four integrated modules for full-spectrum mine operations control.',
+    't1-title':'Simulation Engine',
+    't1-desc':'Real-time fleet dashboard for Komatsu 930E and CAT 797F autonomous haul trucks. Track position, payload and cycle times.',
+    'tr1':'Hauling · 285t','tr2':'In transit · 4.2km','tr3':'Loading · Shovel A','tr4':'Maintenance',
+    't2-title':'Strategic Planning',
+    't2-desc':'Mine phase scheduling with Gantt-based visualization. Drill & blast sequencing, pushback planning and reserve depletion forecasting.',
+    'ph1':'Phase 4 — Pre-strip','ph2':'Bench 3420 — Blast','ph3':'Pushback 5 — Design',
+    't3-title':'Cost Analytics',
+    't3-desc':'Fuel & energy optimization with real-time unit cost tracking. OPEX benchmarking against BHP fleet performance KPIs.',
+    'chip-cost':'$/tonne moved',
+    't4-title':'AI Production Modeler',
+    't4-desc':'Neural fragmentation prediction and ore grade modeling. Autonomous truck route optimization with live re-routing inference.',
+    'ai-log1':'Inference active · 847ms','ai-log2':'Optimizing 48 truck paths','ai-log3':'Shovel B spillage detected',
+    'ai-label':'Artificial Intelligence','ai-title':'AI Production Modeler',
+    'ai-sub':'Real-time autonomous truck route optimization and ore fragmentation prediction.',
+    'ai-live':'LIVE',
+    'ai-m1':'Fragmentation Index P80','ai-m2':'Cu Grade Prediction',
+    'ai-m3':'Truck Queue Efficiency','ai-m4':'Shovel Match Factor','ai-m5':'Fuel Optimization',
+    'kpi-tph':'t/h moved','kpi-avail':'availability','kpi-cost':'$/tonne',
+    'log-title':'Route Optimization Log','map-title':'Active Route Map',
+    'an-label':'Cost Intelligence','an-title':'Fuel & Energy Analytics',
+    'an-sub':'Real-time OPEX tracking against BHP fleet benchmarks.',
+    'ch1-title':'⚡ Energy Consumption — kWh/t','ch2-title':'⛽ Fuel Cost Index — L/100t·km',
+    'con-label':'Pro-Active Engagement','con-title':'Request Technical Consultation',
+    'con-sub':'Provide operational metrics to receive a tailored optimization assessment.',
+    'con-h3':'What We Analyze',
+    'con-p':'Our Mining 4.0 specialists review your fleet performance and deliver a customized roadmap for autonomous operations integration.',
+    'ci1':'Fleet size & truck model assessment','ci2':'OPEX vs benchmark comparison',
+    'ci3':'Energy & fuel optimization potential','ci4':'AI readiness & autonomy roadmap',
+    'ci5':'Safety & compliance integration',
+    'f-name':'Contact Name','f-email':'Email','f-phone':'Phone',
+    'submit-btn':'Submit for Technical Review',
+    'footer-right':'Built for operational excellence',
+  },
+  es: {
+    'nav-brand':'PORTAL MCI','nav-tools':'Herramientas','nav-ai':'Modelo IA',
+    'nav-analytics':'Analítica','nav-contact':'Contacto',
+    'sys-status':'Sistemas Operativos',
+    'hero-title':'Minería<br/><span style="color:var(--orange)">Autónoma & Comando</span><br/>Inteligente',
+    'hero-sub':'Plataforma de inteligencia operacional en tiempo real que integra flotas autónomas, modelado de producción con IA y planificación estratégica para operaciones mineras de próxima generación.',
+    'hero-cta1':'Solicitar Consultoría','hero-cta2':'Ver Herramientas',
+    'stat1-lbl':'Eficiencia de Flota','stat2-lbl':'Toneladas / Hora','stat3-lbl':'Camiones Activos',
+    'tools-label':'Kit Operacional','tools-title':'Batería de Herramientas',
+    'tools-sub':'Cuatro módulos integrados para control total de operaciones mineras.',
+    't1-title':'Motor de Simulación',
+    't1-desc':'Dashboard en tiempo real para camiones autónomos Komatsu 930E y CAT 797F. Seguimiento de posición, carga útil y tiempos de ciclo.',
+    'tr1':'Acarreando · 285t','tr2':'En tránsito · 4.2km','tr3':'Cargando · Pala A','tr4':'Mantenimiento',
+    't2-title':'Planificación Estratégica',
+    't2-desc':'Programación de fases de mina con visualización Gantt. Secuenciación de tronadura, planificación de pushbacks y pronóstico de agotamiento de reservas.',
+    'ph1':'Fase 4 — Pre-strip','ph2':'Banco 3420 — Tronadura','ph3':'Pushback 5 — Diseño',
+    't3-title':'Analítica de Costos',
+    't3-desc':'Optimización de combustible y energía con seguimiento de costo unitario en tiempo real. Benchmarking OPEX contra KPIs de flota BHP.',
+    'chip-cost':'$/tonelada movida',
+    't4-title':'Modelo de Producción IA',
+    't4-desc':'Predicción neural de fragmentación y modelado de leyes de mineral. Optimización de rutas de camiones autónomos con re-enrutamiento en vivo.',
+    'ai-log1':'Inferencia activa · 847ms','ai-log2':'Optimizando 48 rutas de camiones','ai-log3':'Derrame detectado en Pala B',
+    'ai-label':'Inteligencia Artificial','ai-title':'Modelo de Producción IA',
+    'ai-sub':'Optimización de rutas de camiones autónomos y predicción de fragmentación de mineral en tiempo real.',
+    'ai-live':'EN VIVO',
+    'ai-m1':'Índice de Fragmentación P80','ai-m2':'Predicción Ley Cu',
+    'ai-m3':'Eficiencia de Cola Camiones','ai-m4':'Factor Match Pala','ai-m5':'Optimización Combustible',
+    'kpi-tph':'t/h movidas','kpi-avail':'disponibilidad','kpi-cost':'$/tonelada',
+    'log-title':'Log de Optimización de Rutas','map-title':'Mapa de Rutas Activas',
+    'an-label':'Inteligencia de Costos','an-title':'Analítica de Combustible y Energía',
+    'an-sub':'Seguimiento OPEX en tiempo real vs benchmarks de flota BHP.',
+    'ch1-title':'⚡ Consumo de Energía — kWh/t','ch2-title':'⛽ Índice de Combustible — L/100t·km',
+    'con-label':'Contacto Proactivo','con-title':'Solicitar Consultoría Técnica',
+    'con-sub':'Proporciona métricas operacionales para recibir una evaluación de optimización personalizada.',
+    'con-h3':'Qué Analizamos',
+    'con-p':'Nuestros especialistas en Minería 4.0 revisan el rendimiento de tu flota y entregan una hoja de ruta personalizada para integración de operaciones autónomas.',
+    'ci1':'Evaluación de tamaño de flota y modelo de camión','ci2':'Comparación OPEX vs benchmark',
+    'ci3':'Potencial de optimización de energía y combustible','ci4':'Hoja de ruta de IA y autonomía',
+    'ci5':'Integración de seguridad y cumplimiento',
+    'f-name':'Nombre de Contacto','f-email':'Correo','f-phone':'Teléfono',
+    'submit-btn':'Enviar para Revisión Técnica',
+    'footer-right':'Construido para la excelencia operacional',
+  }
+};
+
+let lang = 'en';
+
+function applyLang() {
+  const dict = T[lang];
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const key = el.getAttribute('data-t');
+    if (dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+  document.querySelectorAll('[data-t-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-t-placeholder');
+    if (dict[key] !== undefined) el.placeholder = dict[key];
+  });
+  document.getElementById('langBtn').textContent = lang === 'en' ? '🌐 ES' : '🌐 EN';
+  lucide.createIcons();
+}
+
+function toggleLang() {
+  lang = lang === 'en' ? 'es' : 'en';
+  applyLang();
+}
+
+// ── INIT ICONS ──────────────────────────────────────────────
+lucide.createIcons();
+
+// ── CHART DEFAULTS ──────────────────────────────────────────
+Chart.defaults.color = '#4A5568';
+Chart.defaults.font.family = "'Segoe UI',sans-serif";
+const grid = { color:'#1C2333', drawBorder:false };
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// ── COST CHART (tool card) ──────────────────────────────────
+new Chart(document.getElementById('costChart'), {
+  type:'line',
+  data:{
+    labels: months,
+    datasets:[
+      { label:'$/t', data:[2.41,2.38,2.35,2.30,2.28,2.22,2.18,2.15,2.10,2.08,2.05,1.98],
+        borderColor:'#E35205', backgroundColor:'rgba(227,82,5,.08)',
+        borderWidth:2, pointRadius:3, tension:.4, fill:true },
+      { label:'Benchmark', data:[2.60,2.60,2.58,2.55,2.55,2.52,2.50,2.50,2.48,2.45,2.45,2.42],
+        borderColor:'#4A5568', borderDash:[4,4], borderWidth:1.5, pointRadius:0, tension:.4 }
+    ]
+  },
+  options:{
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ grid, ticks:{ font:{ size:9 } } },
+      y:{ grid, beginAtZero:false, ticks:{ callback: v=>'$'+v.toFixed(2), font:{ size:9 } } }
+    },
+    responsive:true, maintainAspectRatio:false
+  }
+});
+
+// ── ENERGY CHART ────────────────────────────────────────────
+new Chart(document.getElementById('energyChart'), {
+  type:'bar',
+  data:{
+    labels: months,
+    datasets:[{
+      label:'kWh/t',
+      data:[18.4,17.9,17.6,17.2,16.8,16.4,16.1,15.8,15.5,15.3,15.0,14.7],
+      backgroundColor: months.map((_,i)=> i===11 ? '#F5C518' : 'rgba(227,82,5,.65)'),
+      borderRadius:4, borderSkipped:false
+    }]
+  },
+  options:{
+    plugins:{ legend:{ display:false } },
+    scales:{ x:{ grid }, y:{ grid, beginAtZero:false } },
+    responsive:true, maintainAspectRatio:false
+  }
+});
+
+// ── FUEL CHART ──────────────────────────────────────────────
+new Chart(document.getElementById('fuelChart'), {
+  type:'line',
+  data:{
+    labels: months,
+    datasets:[
+      { label:'Actual', data:[42,41,40,39,38,37.5,36.8,36.2,35.6,35.1,34.6,34.1],
+        borderColor:'#F5C518', backgroundColor:'rgba(245,197,24,.07)',
+        borderWidth:2.5, pointRadius:3, tension:.4, fill:true },
+      { label:'Target', data:[38,38,37,37,36,36,35,35,34,34,33,33],
+        borderColor:'#22c55e', borderDash:[5,5], borderWidth:1.5, pointRadius:0, tension:.4 }
+    ]
+  },
+  options:{
+    plugins:{ legend:{ position:'top', labels:{ boxWidth:9, padding:12, font:{ size:10 } } } },
+    scales:{ x:{ grid }, y:{ grid, beginAtZero:false } },
+    responsive:true, maintainAspectRatio:false
+  }
+});
+
+// ── AI LOG ──────────────────────────────────────────────────
+const logEl = document.getElementById('logOutput');
+const LOGS = [
+  ['ok','[INIT] Route optimizer loaded · 48 vehicles'],
+  ['info','[MODEL] Loading LSTM fragmentation weights v3.2'],
+  ['ok','[READY] All systems nominal'],
+  ['data','[ROUTE] KOM-930E #04 → Crusher B · Δdist −340m · ETA 6.2min'],
+  ['data','[ROUTE] CAT-797F #11 → Dump 3 · avoid seg-C · fuel −2.1L'],
+  ['warn','[WARN] Shovel A cycle time +8% above target'],
+  ['data','[FRAG] Bench 3440 P80: 82mm · confidence 94.2%'],
+  ['ok','[GRADE] Cu 0.84% · block 3440-NW predicted'],
+  ['data','[QUEUE] Shovel B match factor 0.97 · optimal'],
+  ['warn','[FUEL] CAT-797F #03 consumption +5% · check tires'],
+  ['ok','[OPT] Route cycle #1,847 complete · Δeff +1.2%'],
+];
+let li = 0;
+const classMap = { ok:'lok', warn:'lwarn', data:'ldata', info:'linfo' };
+const cursor = document.createElement('div');
+cursor.innerHTML = '<span class="log-cursor"></span>';
+logEl.appendChild(cursor);
+function addLog(){
+  if(li>=LOGS.length) li=0;
+  const [t,m]=LOGS[li++];
+  const d=document.createElement('div');
+  const ts=new Date().toTimeString().slice(0,8);
+  d.innerHTML=`<span class="lt">${ts}</span> <span class="${classMap[t]}">${m}</span>`;
+  logEl.insertBefore(d,cursor);
+  if(logEl.children.length>14) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop=logEl.scrollHeight;
+  const c=parseInt(document.getElementById('log-cycle').textContent.replace(/\D/g,''))||1847;
+  document.getElementById('log-cycle').textContent='Cycle #'+(c+1).toLocaleString();
+}
+setInterval(addLog, 2000);
+
+// ── AI INFERENCE BARS ───────────────────────────────────────
+function rnd(base,range){ return +(base+(Math.random()-.5)*range).toFixed(base>=1?1:2); }
+setInterval(()=>{
+  const frag=rnd(82,8), grade=rnd(0.84,.1), queue=rnd(91,5), match=rnd(0.97,.04), fuel=rnd(12.3,2.5);
+  const tph=Math.round(rnd(2840,150));
+  document.getElementById('v-frag').textContent  = frag+' mm';
+  document.getElementById('v-grade').textContent = grade+' %';
+  document.getElementById('v-queue').textContent = queue+' %';
+  document.getElementById('v-match').textContent = match;
+  document.getElementById('v-fuel').textContent  = '−'+fuel+' %';
+  document.getElementById('v-tph').textContent   = tph.toLocaleString();
+  document.getElementById('b-frag').style.width  = Math.min(frag,100)+'%';
+  document.getElementById('b-grade').style.width = (grade/1.2*100).toFixed(0)+'%';
+  document.getElementById('b-queue').style.width = queue+'%';
+  document.getElementById('b-match').style.width = (match*100).toFixed(0)+'%';
+  document.getElementById('b-fuel').style.width  = Math.min(fuel*5,100)+'%';
+},3000);
+
+// ── ROUTE MAP ───────────────────────────────────────────────
+const rc = document.getElementById('routeCanvas');
+const rx = rc.getContext('2d');
+function resizeRC(){
+  rc.width=rc.parentElement.clientWidth;
+  rc.height=rc.parentElement.clientHeight;
+}
+resizeRC();
+window.addEventListener('resize',resizeRC);
+
+const NODES=[
+  {id:'Pit A',x:.13,y:.3,c:'#E35205'},{id:'Pit B',x:.13,y:.7,c:'#E35205'},
+  {id:'Shovel A',x:.28,y:.22,c:'#F5C518'},{id:'Shovel B',x:.28,y:.75,c:'#F5C518'},
+  {id:'Junction',x:.52,y:.5,c:'#60a5fa'},
+  {id:'Crusher A',x:.74,y:.28,c:'#22c55e'},{id:'Crusher B',x:.74,y:.7,c:'#22c55e'},
+  {id:'Dump 1',x:.9,y:.2,c:'#8b5cf6'},{id:'Dump 2',x:.9,y:.5,c:'#8b5cf6'},{id:'Dump 3',x:.9,y:.8,c:'#8b5cf6'},
+];
+const EDGES=[[0,2],[1,3],[2,4],[3,4],[4,5],[4,6],[5,7],[5,8],[6,8],[6,9]];
+const TRUCKS=[
+  {from:0,to:5,p:.1,color:'#22c55e',id:'KOM-04'},
+  {from:1,to:6,p:.5,color:'#F5C518',id:'CAT-11'},
+  {from:2,to:8,p:.3,color:'#E35205',id:'KOM-07'},
+  {from:3,to:9,p:.7,color:'#60a5fa',id:'CAT-02'},
+];
+function drawRoute(){
+  const W=rc.width,H=rc.height;
+  rx.clearRect(0,0,W,H);
+  rx.strokeStyle='rgba(28,35,51,.7)'; rx.lineWidth=1;
+  for(let x=0;x<W;x+=36){rx.beginPath();rx.moveTo(x,0);rx.lineTo(x,H);rx.stroke();}
+  for(let y=0;y<H;y+=36){rx.beginPath();rx.moveTo(0,y);rx.lineTo(W,y);rx.stroke();}
+  EDGES.forEach(([a,b])=>{
+    const A=NODES[a],B=NODES[b];
+    rx.beginPath();rx.moveTo(A.x*W,A.y*H);rx.lineTo(B.x*W,B.y*H);
+    rx.strokeStyle='rgba(74,85,104,.5)';rx.lineWidth=1.5;rx.stroke();
+  });
+  NODES.forEach(n=>{
+    const x=n.x*W,y=n.y*H;
+    rx.beginPath();rx.arc(x,y,5,0,Math.PI*2);
+    rx.fillStyle=n.c+'44';rx.fill();
+    rx.strokeStyle=n.c;rx.lineWidth=1.5;rx.stroke();
+    rx.fillStyle='#94a3b8';rx.font='8px Segoe UI';
+    rx.fillText(n.id,x+7,y+3);
+  });
+  TRUCKS.forEach(t=>{
+    const path=[NODES[t.from],NODES[4],NODES[t.to]];
+    let totLen=0;
+    const segs=[];
+    for(let i=0;i<path.length-1;i++){
+      const dx=(path[i+1].x-path[i].x)*W, dy=(path[i+1].y-path[i].y)*H;
+      segs.push({dx,dy,len:Math.hypot(dx,dy),x0:path[i].x*W,y0:path[i].y*H});
+      totLen+=segs[segs.length-1].len;
+    }
+    let dist=t.p*totLen, tx=0,ty=0;
+    for(const s of segs){
+      if(dist<=s.len){tx=s.x0+s.dx*(dist/s.len);ty=s.y0+s.dy*(dist/s.len);break;}
+      dist-=s.len;
+    }
+    rx.beginPath();rx.arc(tx,ty,5,0,Math.PI*2);
+    rx.fillStyle=t.color;rx.fill();
+    rx.fillStyle='#e2e8f0';rx.font='bold 7.5px Segoe UI';
+    rx.fillText(t.id,tx+7,ty-4);
+    t.p+=.002; if(t.p>1) t.p=0;
+  });
+  requestAnimationFrame(drawRoute);
+}
+drawRoute();
+
+// ── FORM ────────────────────────────────────────────────────
+// Reemplaza esta URL después de desplegar el Apps Script
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyxad9aN-gV_GpERiG36VHKTlYEke-Vm6dhYdsbKda80cNqYwVpSsjhPwXOJov-FVQW-g/exec';
+
+async function handleSubmit(e){
+  e.preventDefault();
+  const btn    = document.getElementById('submitBtn');
+  const status = document.getElementById('form-status');
+  const nombre = document.getElementById('f-nombre').value.trim();
+  const correo = document.getElementById('f-correo').value.trim();
+  const fono   = document.getElementById('f-fono').value.trim();
+
+  btn.disabled = true;
+  btn.innerHTML = '<span style="opacity:.6">'+(lang==='en'?'Sending…':'Enviando…')+'</span>';
+
+  if(APPS_SCRIPT_URL.startsWith('REEMPLAZA')){
+    showFormSuccess(); return;
+  }
+
+  try {
+    const params = new URLSearchParams({
+      nombre, correo, fono,
+      fecha: new Date().toLocaleString('es-CL'),
+      origen: 'MCI Portal'
+    });
+    await fetch(`${APPS_SCRIPT_URL}?${params}`, { mode:'no-cors' });
+    showFormSuccess();
+  } catch(err){
+    status.style.cssText='display:block;padding:10px 14px;border-radius:6px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:#f87171;font-size:.82rem;';
+    status.textContent = lang==='en'
+      ? '⚠ Error. Email us: hans.ulloa.olivares@gmail.com'
+      : '⚠ Error. Escríbenos: hans.ulloa.olivares@gmail.com';
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="send" style="width:15px;height:15px"></i> <span>'+(lang==='en'?'Submit for Technical Review':'Enviar para Revisión Técnica')+'</span>';
+    lucide.createIcons();
+  }
+}
+
+function showFormSuccess(){
+  const btn    = document.getElementById('submitBtn');
+  const status = document.getElementById('form-status');
+  btn.innerHTML = '<i data-lucide="check-circle" style="width:15px;height:15px"></i> '
+    +(lang==='en'?"Sent — We'll contact you within 24h":'Enviado — Te contactaremos en 24h');
+  btn.style.background = '#22c55e';
+  status.style.cssText = 'display:block;padding:10px 14px;border-radius:6px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);color:#22c55e;font-size:.82rem;';
+  status.textContent = lang==='en'
+    ? '✓ Request registered. Hans will reach out shortly.'
+    : '✓ Solicitud registrada. Hans se contactará pronto.';
+  lucide.createIcons();
+  document.getElementById('contactForm').reset();
+}
+</script>
+</body>
+</html>
